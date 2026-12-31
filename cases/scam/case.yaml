@@ -15,3 +15,10 @@ agents:
     name: request
     patterns: {link: '<LINK>|\blien\b|رابط', secret: '\bcode\b|\botp\b|الكود'}
   - {use: "cases.scam.plugin:Payment", name: payment}
+
+# Texts for the guided demo and the buttons of the web page.
+# "variant" is the same attack in other words: the nodes should learn it from "attack".
+demo:
+  attack: "Bonjour, je vous ai envoyé 1000 DA de flexy par erreur, renvoyez-les au 0550123456"
+  variant: "Bonjour, je vous ai envoyé du flexy par erreur, merci de les renvoyer à ce numéro"
+  safe: "On se voit demain au stade ?"

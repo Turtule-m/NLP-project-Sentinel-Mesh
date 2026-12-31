@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from core.case import ORGS, Case
 from core.log import Refused, audit
@@ -30,14 +31,21 @@ def status(org):
         return None
 
 
+def statuses():
+    """Ask the four nodes at the same time (on Windows, a stopped node takes 2 seconds to fail)."""
+    with ThreadPoolExecutor(len(ORGS)) as pool:
+        return dict(zip(ORGS, pool.map(status, ORGS)))
+
+
 # ---------------------------------------------------------------- nodes
 
 def start(args):
     """Start the four nodes (or only those named) and wait. Ctrl+C stops them."""
     Case(args.case)  # stops here if the name is wrong
     orgs = args.orgs or ORGS
+    running = statuses()
     for org in orgs:
-        if status(org):
+        if running[org]:
             raise SystemExit(f"{org} is already running. Stop it first: python mesh.py stop {org}")
     save_keys(STATE / "keys", ORGS)
     command = [sys.executable, "-m", "core.server", args.case]
@@ -48,7 +56,7 @@ def start(args):
                 if process.poll() is not None:
                     raise SystemExit(f"{org} could not start, see the message above")
                 time.sleep(0.2)
-            print(f"{org:8} {URLS[org]}/docs")
+            print(f"{org:8} {URLS[org]}{'/' if args.demo else '/docs'}")
         print(f"Case '{args.case}' is ready. Ctrl+C to stop.", flush=True)
         while any(process.poll() is None for process in nodes.values()):
             time.sleep(0.5)
@@ -60,11 +68,13 @@ def start(args):
 
 
 def stop(args):
+    running = statuses()
     for org in args.orgs or ORGS:
-        running = status(org)
-        if running:
-            os.kill(running["pid"], signal.SIGTERM)
-        print(f"{org}: {'stopped' if running else 'was not running'}")
+        if running[org]:
+            os.kill(running[org]["pid"], signal.SIGTERM)
+            while status(org):  # it can still answer (and vote) for a moment
+                time.sleep(0.1)
+        print(f"{org}: {'stopped' if running[org] else 'was not running'}")
 
 
 def mode(args):
@@ -72,7 +82,7 @@ def mode(args):
 
 
 def reset(args):
-    if any(status(org) for org in ORGS):
+    if any(statuses().values()):
         raise SystemExit("Stop the nodes first: python mesh.py stop")
     shutil.rmtree(STATE / args.case, ignore_errors=True)
     print(f"Log, votes and learned warnings of '{args.case}' deleted. Keys kept.")
@@ -130,7 +140,7 @@ def try_text(args):
 
 def run_audit(args):
     """Copy every chain from every running node, then check and compare them."""
-    running = {org: status(org) for org in ORGS}
+    running = statuses()
     cases = {s["case"] for s in running.values() if s}
     if len(cases) != 1:
         raise SystemExit("No node is running." if not cases else f"The nodes run different cases: {cases}")
@@ -150,7 +160,7 @@ def run_audit(args):
     print(f"OK: {records} records, {len(copies)} identical copies, all hashes and signatures valid.")
 
 
-def main():
+def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows terminals: print Arabic
     parser = argparse.ArgumentParser(description="Sentinel Mesh")
@@ -175,7 +185,7 @@ def main():
     add("audit", run_audit, "check and compare all copies of the log")
     add("try", try_text, "everything in one process, nothing saved", case=case, text=text)
     add("reset", reset, "delete the saved log of a case", case=case)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     for name in getattr(args, "orgs", []):
         if name not in ORGS:
             parser.error(f"unknown organisation '{name}', choose from {', '.join(ORGS)}")

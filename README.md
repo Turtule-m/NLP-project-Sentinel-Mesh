@@ -20,7 +20,18 @@ python -m pytest
 
 ## Demo
 
-Terminal 1 (use `injection` instead of `scam` for the other case, nothing else changes):
+**Guided demo.** It runs every step below with the real commands and waits for Enter between them:
+
+```
+python demo.py scam            (or injection)
+python demo.py scam --auto     rehearsal: no pause, checks that every step gives the expected result
+```
+
+**Web page.** While nodes run with `--demo`, open http://127.0.0.1:8001/ : votes, reasons, liars, log and audit.
+
+Running order, checklist and likely questions: [docs/demo.md](docs/demo.md).
+
+**By hand.** Terminal 1 (use `injection` instead of `scam` for the other case, nothing else changes):
 
 ```
 python mesh.py start scam --demo
@@ -64,7 +75,8 @@ text -> clean -> normalise -> specialists -> signed vote -> log -> memory
 | `core/log.py` | Hash chains, vote checking, audit |
 | `core/node.py` | One organisation: judge, vote, commit, catch up, submit |
 | `core/server.py` | The same node behind FastAPI |
-| `mesh.py`, `evaluate.py` | Command line, results tables |
+| `core/page.html` | The web page, only with `--demo` |
+| `mesh.py`, `demo.py`, `evaluate.py` | Command line, guided demo, results tables |
 
 **Inside a node.** The score is the average of the specialists that do not abstain. A `decisive` specialist
 (Memory) is enough alone.
@@ -81,6 +93,7 @@ still a valid chain: only the other copies show that something is missing.
 `POST /check`, `POST /report`, `POST /commit`, `GET /log/{org}`, `POST /demo/mode` (only with `--demo`), plus two
 that are not in the brief: `POST /submit` (the node signs a report, collects the votes and commits: it needs the
 private key, so it has to be inside the node) and `GET /status`.
+With `--demo` there is also the web page (`/`) and `GET /demo/audit`, which its audit button uses.
 
 ## Add data
 
@@ -101,6 +114,7 @@ Missing Arabizi words go in `core/arabizi.csv`, missing first names in `core/nam
 
 1. Create `cases/<name>/case.yaml` and `data.csv` (copy `cases/scam`).
 2. If you need a new specialist, add `plugin.py` with a class that extends `Specialist`, and list it in `case.yaml`.
+   For the guided demo, add the three `demo:` texts (attack, variant, safe).
 3. `python -m pytest`, then `python mesh.py start <name>`. Do not change `core/`.
 
 ## Known limits

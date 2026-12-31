@@ -8,7 +8,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from core.case import ORGS, share
-from core.log import START, Log, Refused, check_report, check_vote, check_votes, make_record
+from core.log import START, Log, Refused, audit, check_report, check_vote, check_votes, make_record
 from core.signing import digest, new_keys, sign
 from core.text import clean, normalise
 
@@ -125,6 +125,15 @@ class Node:
                     break  # do not trust the rest of this copy
 
     # ------------------------------------------------ what a node asks the others
+
+    def audit(self):
+        """Check and compare the copies of the log held by every node that answers."""
+        def all_chains(node):
+            return {org: node.records(org) for org in ORGS}
+        copies = {self.org: all_chains(self), **self.ask_peers(all_chains)}
+        problems = audit(copies, self.case, self.public_keys)
+        return {"audited": list(copies), "problems": [f"copy held by {node}, log of {org}: {problem}"
+                                                      for node, org, problem in problems]}
 
     def ask_peers(self, question):
         """Ask all peers at the same time. Returns the answers of those that gave one."""

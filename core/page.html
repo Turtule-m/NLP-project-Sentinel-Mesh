@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel Mesh</title>
+<style>
+  :root { --ink:#16202b; --soft:#5a6776; --line:#d5dbe1; --paper:#f4f6f8; --attack:#b3261e; --safe:#1b6e4b; --warn:#8a5300; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 32px; background:var(--paper); color:var(--ink); font:18px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:baseline; gap:16px; margin-bottom:16px; }
+  h1 { font-size:28px; margin:0; } h2 { font-size:20px; margin:28px 0 8px; }
+  #case { color:var(--soft); }
+  textarea { width:100%; height:76px; padding:12px; font:inherit; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
+  .push { margin-left:auto; }
+  button, select { font:inherit; padding:7px 14px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); cursor:pointer; }
+  button.main { background:var(--ink); border-color:var(--ink); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  :focus-visible { outline:3px solid #4b8fe0; outline-offset:2px; }
+  #result { margin:18px 0; padding:14px 18px; min-height:56px; background:#fff; border:1px solid var(--line); border-radius:6px; font-size:22px; }
+  #nodes { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
+  .node { background:#fff; border:1px solid var(--line); border-radius:6px; padding:14px 16px; }
+  .node.stopped { background:transparent; border-style:dashed; color:var(--soft); }
+  .node h3 { margin:0; font-size:20px; text-transform:capitalize; }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .top select { font-size:15px; padding:3px 6px; }
+  .top select.liar { border-color:var(--warn); color:var(--warn); font-weight:600; }
+  .vote { font-size:24px; font-weight:700; margin:8px 0; min-height:35px; }
+  .attack { color:var(--attack); } .safe { color:var(--safe); } .none { color:var(--soft); font-weight:400; }
+  .note { color:var(--warn); font-size:15px; }
+  dl { margin:0; font-size:15px; display:grid; grid-template-columns:auto auto 1fr; gap:3px 10px; }
+  dt { font-weight:600; } dd { margin:0; overflow-wrap:anywhere; } dd.reason { color:var(--soft); }
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:16px; }
+  th, td { text-align:start; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--soft); font-weight:600; } td.text { width:60%; overflow-wrap:anywhere; } code { font-size:14px; }
+</style>
+
+<header><h1>Sentinel Mesh</h1><span id="case"></span></header>
+
+<textarea id="text" dir="auto" aria-label="Suspicious text" placeholder="Paste a suspicious text"></textarea>
+<div class="row">
+  <span id="examples" class="row" style="margin:0"></span>
+  <label class="push">Reported by <select id="reporter"></select></label>
+  <button id="check">Check only</button>
+  <button id="send" class="main">Report to the network</button>
+</div>
+
+<div id="result" role="status"></div>
+<div id="nodes"></div>
+
+<div class="row"><h2 style="margin:18px 0 8px">Log</h2><button id="audit" class="push">Audit all copies</button></div>
+<div id="problems" role="status"></div>
+<table><thead><tr><th>Record</th><th>Text, without private details</th><th>Votes</th><th>Result</th><th>Hash</th></tr></thead><tbody id="log"></tbody></table>
+
+<script>
+// Texts can come from attackers: they are only ever inserted with textContent, never as HTML.
+const $ = id => document.getElementById(id);
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+let urls = {};            // org -> address
+const cards = {};         // org -> the parts of its card
+let votesNeeded = 0;      // from the case file
+
+async function call(org, path, body) {
+  const answer = await fetch(urls[org] + path, body && {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const content = await answer.json();
+  if (!answer.ok) throw new Error(content.refused || JSON.stringify(content.detail));
+  return content;
+}
+
+function makeCard(org) {
+  const card = el("div", "node"), top = el("div", "top"), mode = el("select");
+  for (const [value, label] of [["honest", "honest"], ["yes_to_all", "lies: always attack"], ["no_to_all", "lies: always safe"]])
+    mode.append(new Option(label, value));
+  mode.setAttribute("aria-label", "Behaviour of " + org);
+  mode.onchange = () => call(org, "/demo/mode", {mode: mode.value}).then(refresh);
+  top.append(el("h3", "", org), mode);
+  const vote = el("div", "vote"), note = el("div", "note"), reasons = el("dl");
+  card.append(top, vote, note, reasons);
+  $("nodes").append(card);
+  $("reporter").append(new Option(org, org));
+  cards[org] = {card, mode, vote, note, reasons, alive: true};
+}
+
+async function refresh() {
+  await Promise.all(Object.keys(urls).map(async org => {
+    const c = cards[org];
+    try {
+      const status = await call(org, "/status");
+      if (!c.alive) c.note.textContent = "";
+      c.alive = true;
+      if (document.activeElement !== c.mode) c.mode.value = status.mode;
+      c.mode.className = status.mode === "honest" ? "" : "liar";
+    } catch { c.alive = false; c.note.textContent = "stopped"; }
+    c.card.classList.toggle("stopped", !c.alive);
+    c.mode.hidden = !c.alive;
+  }));
+  await showLog();
+}
+
+async function showLog() {
+  const source = Object.keys(urls).find(org => cards[org].alive);
+  if (!source) return;
+  const chains = await Promise.all(Object.keys(urls).map(org => call(source, "/log/" + org).catch(() => [])));
+  $("log").replaceChildren(...chains.flat().filter(r => r.report && r.votes).map(r => {
+    const row = el("tr"), text = el("td", "text", r.report.text), hash = el("td");
+    text.dir = "auto";
+    hash.append(el("code", "", String(r.hash).slice(0, 12)));
+    const attack = r.votes.filter(v => v.verdict === "attack").length;
+    row.append(el("td", "", `${r.report.org} ${r.report.seq}`), text, el("td", "", `${attack} attack, ${r.votes.length - attack} safe`),
+               el("td", r.confirmed ? "attack" : "safe", r.confirmed ? "Attack confirmed" : "Not confirmed"), hash);
+    return row;
+  }));
+}
+
+function showVerdict(org, prefix, verdict) {
+  cards[org].vote.className = "vote " + verdict;
+  cards[org].vote.textContent = prefix + verdict;
+}
+
+async function checkAll(text) {
+  await Promise.all(Object.keys(urls).map(async org => {
+    const c = cards[org];
+    c.vote.className = "vote none"; c.vote.textContent = "no answer"; c.reasons.replaceChildren();
+    if (c.alive) c.note.textContent = "";
+    try {
+      const judged = await call(org, "/check", {text});
+      c.verdict = judged.verdict;
+      showVerdict(org, "finds: ", judged.verdict);
+      for (const o of judged.opinions)
+        c.reasons.append(el("dt", "", o.agent), el("dd", "", o.score === null ? "abstains" : o.score.toFixed(2)), el("dd", "reason", o.reason));
+    } catch { c.verdict = null; }
+  }));
+}
+
+async function run(report) {
+  const text = $("text").value.trim();
+  if (!text) { $("result").textContent = "Write or choose a text first."; return; }
+  $("send").disabled = $("check").disabled = true;
+  $("result").textContent = "Asking the four organisations...";
+  try {
+    await checkAll(text);  // before the report: a confirmed attack changes the memory of the nodes
+    if (!report) {
+      const attack = Object.values(cards).filter(c => c.verdict === "attack").length;
+      $("result").textContent = `${attack} of 4 find an attack. Nothing was sent or logged.`;
+      return;
+    }
+    const record = await call($("reporter").value, "/submit", {text});
+    for (const vote of record.votes) {
+      showVerdict(vote.voter, "votes: ", vote.verdict);
+      const c = cards[vote.voter];
+      if (c.verdict && c.verdict !== vote.verdict) c.note.textContent = `its specialists found: ${c.verdict}`;
+    }
+    const attack = record.votes.filter(v => v.verdict === "attack").length;
+    const strong = el("strong", record.confirmed ? "attack" : "safe", record.confirmed ? "Attack confirmed" : "Not confirmed");
+    $("result").replaceChildren(strong, ` with ${attack} attack vote${attack === 1 ? "" : "s"} out of ${record.votes.length}. ${votesNeeded} are needed.`);
+  } catch (error) {
+    $("result").textContent = error instanceof TypeError ? "The reporting organisation does not answer." : "Refused: " + error.message;
+  } finally {
+    $("send").disabled = $("check").disabled = false;
+    await refresh();
+  }
+}
+
+$("send").onclick = () => run(true);
+$("check").onclick = () => run(false);
+$("audit").onclick = async () => {
+  const source = Object.keys(urls).find(org => cards[org].alive);
+  if (!source) return;
+  const result = await call(source, "/demo/audit");
+  const stopped = Object.keys(urls).filter(org => !result.audited.includes(org));
+  const lines = result.problems.length ? result.problems.map(p => el("div", "attack", "Problem: " + p))
+    : [el("div", "safe", `${result.audited.length} copies checked: identical, all hashes and signatures valid.`)];
+  if (stopped.length) lines.push(el("div", "note", "Not audited, stopped: " + stopped.join(", ")));
+  $("problems").replaceChildren(...lines);
+};
+
+(async () => {
+  const status = await (await fetch("/status")).json();
+  urls = status.nodes;
+  votesNeeded = status.votes_needed;
+  $("result").textContent = `Each organisation judges the text. ${votesNeeded} votes for "attack" confirm it.`;
+  $("case").textContent = "case: " + status.case;
+  Object.keys(urls).forEach(makeCard);
+  for (const [name, text] of Object.entries(status.examples)) {
+    const button = el("button", "", "Example: " + name);
+    button.onclick = () => { $("text").value = text; };
+    $("examples").append(button);
+  }
+  await refresh();
+  setInterval(refresh, 2000);
+})();
+</script>
+</html>
