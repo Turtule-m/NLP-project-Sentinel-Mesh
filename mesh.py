@@ -16,8 +16,9 @@ from core.signing import load_public, save_keys
 
 
 def call(org, method, path, **kwargs):
+    # A node that collects votes may itself wait for a frozen node, several times.
     try:
-        return RemotePeer(URLS[org]).call(method, path, **kwargs)
+        return RemotePeer(URLS[org], patience=60).call(method, path, **kwargs)
     except Unreachable:
         raise SystemExit(f"{org} does not answer. Is it started?")
     except Refused as error:

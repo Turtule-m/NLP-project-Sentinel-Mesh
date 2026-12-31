@@ -133,3 +133,11 @@ def test_web_page_only_in_demo_mode(mesh):
     mesh.run("stop", "post")
     mesh.start("scam", "post")
     assert requests.get(url, timeout=10).status_code == 404
+
+
+def test_a_frozen_node_does_not_block_the_others(mesh):
+    """Its port accepts connections but never answers: slower than a stopped node."""
+    with socket.create_server(("127.0.0.1", int(mesh.env["MESH_PORT"]) + 2)):  # in place of telecom
+        mesh.start("scam", "post", "bank", "payment")
+        out = mesh.run("send", "post", SCAM)[1]
+        assert "ATTACK CONFIRMED (3 attack votes)" in out and re.search(r"telecom +no answer", out)

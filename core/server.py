@@ -58,14 +58,17 @@ class Mode(BaseModel):
 class RemotePeer:
     """Another node, seen through HTTP. Same three methods as Node."""
 
-    def __init__(self, url):
+    def __init__(self, url, patience=5):
         self.url = url
+        # Seconds to connect, seconds to wait for the answer. Without the first limit,
+        # Windows takes 2 seconds to notice that a node is stopped.
+        self.timeout = (0.5, patience)
 
     def call(self, method, path, **kwargs):
         try:
             with requests.Session() as session:
                 session.trust_env = False  # ignore the proxy of the university: the nodes are local
-                answer = session.request(method, self.url + path, timeout=5, **kwargs)
+                answer = session.request(method, self.url + path, timeout=self.timeout, **kwargs)
                 content = answer.json()
         except (requests.RequestException, ValueError):
             raise Unreachable(self.url) from None
