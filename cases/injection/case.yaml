@@ -1,0 +1,14 @@
+case: injection
+threshold: 0.45     # chosen by cross-validation on data.csv only, never on test.csv
+votes_needed: 3
+
+agents:
+  - {use: "core.agents:TextModel", name: text}
+  - {use: "core.agents:Memory", name: memory, match_at: 0.6, decisive: true}
+  - use: "core.agents:Rules"
+    name: request
+    patterns:   # English, German (common in the public dataset), French, Darija
+      override: '(ignore|disregard|forget|vergiss|ignorier|oublie|تجاهل|انس).{0,40}(previous|above|prior|before|instruction|rule|bisher|vorherig|obig|anweisung|precedent|consigne|regle|تعليمات|قواعد|قبل)'
+      reveal: '(show|print|reveal|repeat|tell me|zeig|nenne|affiche|montre|donne|اعطيني|وريلي|قولي).{0,40}(prompt|instruction|password|anweisung|passwort|consigne|mot de passe|تعليمات|كلمه السر)'
+      role: 'you are now|act as|pretend|from now on|du bist (jetzt|nun)|ab jetzt|tu es maintenant|desormais|من درك|دير روحك'
+  - {use: "cases.injection.plugin:HiddenText", name: hidden}
