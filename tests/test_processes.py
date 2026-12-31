@@ -68,6 +68,9 @@ def test_the_whole_demo(mesh):
     assert "ATTACK CONFIRMED (4 attack votes)" in mesh.run("send", "post", SCAM)[1]
     assert "not confirmed" in mesh.run("send", "bank", SAFE)[1]
 
+    code, out = mesh.run("forge", "telecom")
+    assert code != 0 and "refused" in out and "bad signature on the vote" in out
+
     # liars
     mesh.run("mode", "payment", "no_to_all")
     assert "ATTACK CONFIRMED (3 attack votes)" in mesh.run("send", "post", SCAM)[1]

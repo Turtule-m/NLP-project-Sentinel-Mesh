@@ -107,6 +107,18 @@ def send(args):
     show_record(call(args.org, "POST", "/submit", json={"text": args.text}))
 
 
+def forge(args):
+    """Change one vote in a real record, then try to commit it. The node must refuse."""
+    records = [record for org in ORGS for record in call(args.org, "GET", f"/log/{org}")]
+    if not records:
+        raise SystemExit("The log is empty. Send a text first.")
+    report, votes = records[-1]["report"], records[-1]["votes"]
+    old = votes[0]["verdict"]
+    votes[0]["verdict"] = "safe" if old == "attack" else "attack"
+    print(f"Changing the vote of {votes[0]['voter']} from {old} to {votes[0]['verdict']}, then sending it to {args.org}...")
+    print(call(args.org, "POST", "/commit", json={"report": report, "votes": votes}))
+
+
 def try_text(args):
     nodes = local_mesh(Case(args.case))
     for node in nodes.values():
@@ -159,6 +171,7 @@ def main():
     add("mode", mode, "make a node lie (needs start --demo)", org=org, mode={"choices": MODES})
     add("check", check, "one node judges a text alone", org=org, text=text)
     add("send", send, "one node reports a text, the four vote", org=org, text=text)
+    add("forge", forge, "try to commit a falsified vote (it must be refused)", org=org)
     add("audit", run_audit, "check and compare all copies of the log")
     add("try", try_text, "everything in one process, nothing saved", case=case, text=text)
     add("reset", reset, "delete the saved log of a case", case=case)
