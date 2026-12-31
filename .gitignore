@@ -1,0 +1,5 @@
+__pycache__/
+.pytest_cache/
+.venv/
+# keys, logs and votes of the running nodes: never commit private keys
+state/

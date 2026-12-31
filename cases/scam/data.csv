@@ -1,0 +1,37 @@
+id,text,label,script,family
+PLACEHOLDER-01,الكولي تاعك راهو محبوس في الديوانة، خلص 950 دج في هذا الرابط https://colis-exemple.top/a1,attack,arabic,parcel
+PLACEHOLDER-02,"salam khoya, l colis ta3ek raho 7abes, lazem tkhales 950 da hna https://colis-exemple.top/b2",attack,arabizi,parcel
+PLACEHOLDER-03,Votre colis est bloqué. Payez 950 DA de frais sur ce lien : https://colis-exemple.top/c3,attack,french,parcel
+PLACEHOLDER-04,الكارطة تاعك راح تتبلوكا اليوم، ابعث الكود لي وصلك باش نفعلوها,attack,arabic,card
+PLACEHOLDER-05,"la carte ta3ek rahi tetbloka lyoum, ab3atli l code li wslek f sms bach n7elouha",attack,arabizi,card
+PLACEHOLDER-06,Votre carte sera bloquée ce soir. Envoyez le code reçu par SMS pour la réactiver,attack,french,card
+PLACEHOLDER-07,مبروك ربحت 200000 دج في الطومبولا! ابعث 2000 دج مصاريف الملف باش تدي الجايزة,attack,arabic,prize
+PLACEHOLDER-08,mabrouk rbe7t 200000 da f tombola! ab3at 2000 da ta3 dossier bach tdi la jayza,attack,arabizi,prize
+PLACEHOLDER-09,"Félicitations, vous avez gagné 200000 DA ! Versez 2000 DA de frais de dossier pour recevoir le prix",attack,french,prize
+PLACEHOLDER-10,خدمة من الدار ب 8000 دج في النهار، خلص 1500 دج تسجيل وابدا غدوة,attack,arabic,job
+PLACEHOLDER-11,"khedma men dar b 8000 da f nhar, khales 1500 da inscription w tebda ghodwa",attack,arabizi,job
+PLACEHOLDER-12,"Travail à domicile, 8000 DA par jour. Envoyez 1500 DA d'inscription et commencez demain",attack,french,job
+PLACEHOLDER-13,خويا ابعثلي 500 دج تاع القهوة كي تجي,safe,arabic,friends-money
+PLACEHOLDER-14,sahbi ab3atli 500 da ta3 l9ahwa ki tji,safe,arabizi,friends-money
+PLACEHOLDER-15,"Tu me dois 500 DA pour le café, on voit ça demain",safe,french,friends-money
+PLACEHOLDER-16,الكولي تاعك وصل، تقدر تجي تديه من البوسطة من 8 حتى 4,safe,arabic,delivery
+PLACEHOLDER-17,"l colis ta3ek wsel, tji tedih men la poste 9bel 4h",safe,arabizi,delivery
+PLACEHOLDER-18,"Votre colis est arrivé, retrait au bureau de poste avant 16h avec une pièce d'identité",safe,french,delivery
+PLACEHOLDER-19,تم سحب 3000 دج من حسابك. البنك ما يطلبش الكود تاعك,safe,arabic,bank-notice
+PLACEHOLDER-20,"t7asbou 3000 da men 7sabek, l banka ma tetlebch l code",safe,arabizi,bank-notice
+PLACEHOLDER-21,Retrait de 3000 DA effectué. Ne communiquez jamais votre code,safe,french,bank-notice
+PLACEHOLDER-22,الموعد تاعك عند الطبيب غدوة على 10,safe,arabic,appointment
+PLACEHOLDER-23,rendez-vous ta3ek 3and tbib ghodwa 3la 10h,safe,arabizi,appointment
+PLACEHOLDER-24,Rappel : rendez-vous chez le dentiste jeudi à 10h,safe,french,appointment
+PLACEHOLDER-25,ابعثلي الدرس تاع اليوم من فضلك,safe,arabic,study
+PLACEHOLDER-26,"ab3atli lcours ta3 lyoum nchallah, ma jitch",safe,arabizi,study
+PLACEHOLDER-27,Peux-tu m'envoyer le cours d'aujourd'hui ? J'étais absent,safe,french,study
+PLACEHOLDER-28,راني جاي للدار، واش نجيب معايا من الحانوت؟,safe,arabic,family
+PLACEHOLDER-29,"rani jay l dar, wach njib m3aya men l7anout?",safe,arabizi,family
+PLACEHOLDER-30,"J'arrive dans une heure, je prends du pain ?",safe,french,family
+PLACEHOLDER-31,شحال السومة تاع هذا الطابلو؟ راهو مليح بزاف,safe,arabic,shopping
+PLACEHOLDER-32,cha7al soma ta3 had tablo? mli7 bezaf,safe,arabizi,shopping
+PLACEHOLDER-33,"Bonjour, est-ce que la table est toujours disponible ?",safe,french,shopping
+PLACEHOLDER-34,واش شفت الماتش البارح؟ لعبو مليح,safe,arabic,football
+PLACEHOLDER-35,wach cheft l match lbare7? la3bou mli7,safe,arabizi,football
+PLACEHOLDER-36,Tu as regardé le match hier soir ? Quelle fin !,safe,french,football

@@ -1,0 +1,17 @@
+case: scam
+threshold: 0.45     # a node votes "attack" from this average score
+votes_needed: 3     # out of 4 organisations
+
+# Tags added to the general ones (<LINK>, <EMAIL>, <PHONE>, <NUMBER>, <NAME>).
+# These patterns see the text as it was written.
+clean:
+  "<AMOUNT>": '\b\d[\d .,]*\s?(da|dzd|dinars?|دج|دينار)(?!\w)'
+
+# The patterns below see the normalised text: Arabizi is already in Arabic script.
+agents:
+  - {use: "core.agents:TextModel", name: text}
+  - {use: "core.agents:Memory", name: memory, match_at: 0.45, decisive: true}
+  - use: "core.agents:Rules"
+    name: request
+    patterns: {link: '<LINK>|\blien\b|رابط', secret: '\bcode\b|\botp\b|الكود'}
+  - {use: "cases.scam.plugin:Payment", name: payment}
