@@ -2,14 +2,12 @@
 import csv
 import importlib
 import random
-from pathlib import Path
 
 import yaml
 
-ORGS = ["post", "bank", "telecom", "payment"]  # n = 4 = 3f + 1, so f = 1 liar is tolerated
+from core.config import CASES, ORGS, SEED
+
 LABELS = {"attack", "safe"}
-SEED = 42
-CASES = Path(__file__).parent.parent / "cases"
 
 
 class Case:

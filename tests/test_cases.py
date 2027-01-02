@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from core.case import CASES, Case
+from core.case import Case
+from core.config import CASES
 from core.node import local_mesh
 
 NAMES = sorted(p.parent.name for p in CASES.glob("*/case.yaml"))

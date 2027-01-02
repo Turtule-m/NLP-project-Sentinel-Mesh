@@ -19,7 +19,8 @@ os.environ["MESH_STATE"] = str(STATE)  # before importing mesh, which reads it
 
 import mesh  # noqa: E402
 from core.case import Case  # noqa: E402
-from core.server import URLS  # noqa: E402
+from core.client import all_statuses  # noqa: E402
+from core.config import URLS  # noqa: E402
 
 AUTO = False
 surprises = []
@@ -66,7 +67,7 @@ def start(case, *orgs):
 
 def wait_for_catch_up():
     for _ in range(50):
-        copies = [mesh.call(org, "GET", "/log/post") for org in URLS]
+        copies = [mesh.ask(org, "GET", "/log/post") for org in URLS]
         if all(len(copy) == len(copies[0]) for copy in copies):
             return
         time.sleep(0.2)
@@ -145,7 +146,7 @@ def main():
     args = parser.parse_args()
     AUTO = args.auto
     Case(args.case)
-    if any(mesh.statuses().values()):
+    if any(all_statuses().values()):
         raise SystemExit("Nodes are already running. Stop them first: python mesh.py stop")
     shutil.rmtree(STATE / args.case, ignore_errors=True)
     began = time.time()

@@ -1,4 +1,5 @@
-from core.case import ORGS, Case, share
+from core.case import Case, share
+from core.config import ORGS
 from evaluate import evaluate, scores, splits
 
 

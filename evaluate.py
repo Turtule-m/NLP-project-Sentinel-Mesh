@@ -15,7 +15,8 @@ from statistics import mean
 from sklearn.model_selection import StratifiedGroupKFold
 
 from core.agents import TextModel
-from core.case import ORGS, SEED, Case
+from core.case import Case
+from core.config import ORGS, SEED
 from core.node import local_mesh
 from core.text import clean, normalise
 

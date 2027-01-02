@@ -8,21 +8,18 @@ import threading
 from pathlib import Path
 from typing import Literal
 
-import requests
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from core.case import ORGS, Case, share
-from core.log import Refused
-from core.node import Node, Unreachable
+from core.case import Case, share
+from core.client import RemotePeer
+from core.config import ORGS, STATE, URLS
+from core.errors import Refused
+from core.node import Node
 from core.signing import load_private, load_public
-
-STATE = Path(os.environ.get("MESH_STATE", Path(__file__).parent.parent / "state"))
-PORT = int(os.environ.get("MESH_PORT", 8001))  # post, then bank, telecom, payment on the next ones
-URLS = {org: f"http://127.0.0.1:{PORT + i}" for i, org in enumerate(ORGS)}
 
 
 class Text(BaseModel):
@@ -55,40 +52,6 @@ class Mode(BaseModel):
     mode: Literal["honest", "yes_to_all", "no_to_all"]
 
 
-class RemotePeer:
-    """Another node, seen through HTTP. Same three methods as Node."""
-
-    def __init__(self, url, patience=5):
-        self.url = url
-        # Seconds to connect, seconds to wait for the answer. Without the first limit,
-        # Windows takes 2 seconds to notice that a node is stopped.
-        self.timeout = (0.5, patience)
-
-    def call(self, method, path, **kwargs):
-        try:
-            with requests.Session() as session:
-                session.trust_env = False  # ignore the proxy of the university: the nodes are local
-                answer = session.request(method, self.url + path, timeout=self.timeout, **kwargs)
-                content = answer.json()
-        except (requests.RequestException, ValueError):
-            raise Unreachable(self.url) from None
-        if answer.status_code != 200:
-            raise Refused(str(content))
-        return content
-
-    def vote(self, report):
-        return self.call("POST", "/report", json=report)
-
-    def commit(self, report, votes):
-        return self.call("POST", "/commit", json={"report": report, "votes": votes})
-
-    def records(self, org):
-        records = self.call("GET", f"/log/{org}")
-        if not isinstance(records, list):
-            raise Unreachable(self.url)
-        return records
-
-
 def create_app(node, demo=False):
     app = FastAPI(title=f"Sentinel Mesh - {node.org}")
 
@@ -99,12 +62,13 @@ def create_app(node, demo=False):
     @app.get("/status")
     def status():
         return {"org": node.org, "case": node.case.name, "mode": node.mode, "pid": os.getpid(),
+                "page": "/" if demo else "/docs",
                 "nodes": URLS, "votes_needed": node.case.votes_needed, "examples": node.case.demo}
 
     @app.post("/check")
     def check(body: Text):
         """Judge one text here, without asking the network."""
-        return node.judge(body.text)
+        return node.check(body.text)
 
     @app.post("/submit")
     def submit(body: Text):
@@ -161,11 +125,15 @@ def main():
     case, keys = Case(args.case), STATE / "keys"
     node = Node(args.org, case, share(case.rows(), args.org), load_private(keys, args.org),
                 load_public(keys, ORGS), STATE / case.name / args.org)
-    node.peers = {org: RemotePeer(url) for org, url in URLS.items() if org != args.org}
-    # Fetch what was missed while this node was stopped, without delaying the start.
-    threading.Thread(target=lambda: [node.catch_up(org) for org in ORGS], daemon=True).start()
-    uvicorn.run(create_app(node, args.demo), host="127.0.0.1", port=PORT + ORGS.index(args.org),
-                log_level="warning")
+    node.peers = {org: RemotePeer(org) for org in ORGS if org != args.org}
+
+    def catch_up():
+        for org in ORGS:
+            node.catch_up(org)
+    threading.Thread(target=catch_up, daemon=True).start()  # without delaying the start
+
+    port = int(URLS[args.org].rsplit(":", 1)[1])
+    uvicorn.run(create_app(node, args.demo), host="127.0.0.1", port=port, log_level="warning")
 
 
 if __name__ == "__main__":

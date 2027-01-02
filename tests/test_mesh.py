@@ -4,9 +4,12 @@ import json
 
 import pytest
 
-from core.case import ORGS, Case, share
-from core.log import Refused, audit, make_record
-from core.node import Node, Unreachable, local_mesh
+from core.audit import audit
+from core.case import Case, share
+from core.config import ORGS
+from core.errors import Refused, Unreachable
+from core.log import make_record
+from core.node import Node, local_mesh
 from core.signing import new_keys, sign
 
 SCAM = "Votre colis est bloqué. Payez 950 DA de frais sur ce lien : https://colis.top/z"
@@ -66,7 +69,7 @@ def test_a_confirmed_warning_teaches_every_node(mesh):
     text = "Votre colis est bloqué, payez 950 DA de frais sur le site"
     mesh["post"].submit(SCAM)
     for node in mesh.values():
-        memory = next(o for o in node.judge(text)["opinions"] if o["agent"] == "memory")
+        memory = next(o for o in node.check(text)["opinions"] if o["agent"] == "memory")
         assert memory["score"] == 1.0
 
 
