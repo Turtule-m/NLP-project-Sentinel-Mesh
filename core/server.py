@@ -3,6 +3,7 @@
 mesh.py starts four of them. The rules are in node.py; this file only carries messages.
 """
 import argparse
+import asyncio
 import os
 import threading
 from pathlib import Path
@@ -133,7 +134,15 @@ def main():
     threading.Thread(target=catch_up, daemon=True).start()  # without delaying the start
 
     port = int(URLS[args.org].rsplit(":", 1)[1])
-    uvicorn.run(create_app(node, args.demo), host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(uvicorn.Config(create_app(node, args.demo), host="127.0.0.1", port=port,
+                                           log_level="warning"))
+    # The default loop of Python on Windows stops listening for ever when a client drops its
+    # connection too early. SelectorEventLoop does not, and it exists on every system.
+    try:
+        with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
+            runner.run(server.serve())
+    except KeyboardInterrupt:
+        pass  # Ctrl+C: uvicorn has already stopped properly
 
 
 if __name__ == "__main__":
