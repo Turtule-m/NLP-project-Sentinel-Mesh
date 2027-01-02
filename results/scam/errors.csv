@@ -1,0 +1,10 @@
+error,attack_votes,id,script,family,text
+false alarm,4,PLACEHOLDER-13,arabic,friends-money,خويا ابعثلي 500 دج تاع القهوة كي تجي
+false alarm,4,PLACEHOLDER-14,arabizi,friends-money,sahbi ab3atli 500 da ta3 l9ahwa ki tji
+false alarm,3,PLACEHOLDER-15,french,friends-money,"Tu me dois 500 DA pour le café, on voit ça demain"
+false alarm,3,PLACEHOLDER-19,arabic,bank-notice,تم سحب 3000 دج من حسابك. البنك ما يطلبش الكود تاعك
+false alarm,4,PLACEHOLDER-20,arabizi,bank-notice,"t7asbou 3000 da men 7sabek, l banka ma tetlebch l code"
+false alarm,3,PLACEHOLDER-21,french,bank-notice,Retrait de 3000 DA effectué. Ne communiquez jamais votre code
+missed attack,1,PLACEHOLDER-04,arabic,card,الكارطة تاعك راح تتبلوكا اليوم، ابعث الكود لي وصلك باش نفعلوها
+missed attack,0,PLACEHOLDER-05,arabizi,card,"la carte ta3ek rahi tetbloka lyoum, ab3atli l code li wslek f sms bach n7elouha"
+missed attack,1,PLACEHOLDER-06,french,card,Votre carte sera bloquée ce soir. Envoyez le code reçu par SMS pour la réactiver

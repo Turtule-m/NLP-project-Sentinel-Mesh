@@ -1,7 +1,8 @@
+PyYAML>=6
 cryptography>=42
 fastapi>=0.110
+matplotlib>=3.8
 numpy>=1.26
-PyYAML>=6
 pytest>=8
 requests>=2.31
 scikit-learn>=1.4,<1.14

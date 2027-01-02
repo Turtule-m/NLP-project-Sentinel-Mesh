@@ -1,6 +1,0 @@
-system,precision,recall,f1,safe flagged
-single model,0.6,0.75,0.6667,0.25
-one organisation,0.5513,0.7917,0.6383,0.375
-network honest,0.6,0.75,0.6667,0.25
-network with a yes-liar,0.5813,0.75,0.6548,0.2708
-network with a no-liar,0.7125,0.75,0.7292,0.1562

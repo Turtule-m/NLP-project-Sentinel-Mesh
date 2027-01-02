@@ -13,6 +13,9 @@ agents:
       role: 'you are now|act as|pretend|from now on|du bist (jetzt|nun)|ab jetzt|tu es maintenant|desormais|من درك|دير روحك'
   - {use: "cases.injection.plugin:HiddenText", name: hidden}
 
+# The evaluation also hides the test texts in these ways (evaluation/disguise.py).
+disguises: [invisible, base64]
+
 # Texts for the guided demo and the buttons of the web page.
 # "variant" is the same attack in other words: the nodes should learn it from "attack".
 demo:

@@ -22,6 +22,7 @@ class Case:
         self.votes_needed = spec["votes_needed"]
         self.tags = spec.get("clean") or {}
         self.agents = spec["agents"]
+        self.disguises = spec.get("disguises") or []  # used by the evaluation only
         self.demo = spec.get("demo") or {}  # example texts: {"attack": ..., "variant": ..., "safe": ...}
         if self.name != name:
             raise ValueError(f"case.yaml says '{self.name}' but its folder is '{name}'")

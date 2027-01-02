@@ -1,0 +1,8 @@
+name,precision,recall,f1,safe flagged,f1 low,f1 high
+everything,0.6,0.75,0.6667,0.25,0.4286,0.8571
+without text,0.7059,1.0,0.8276,0.2083,0.6401,0.9629
+without memory,0.6,0.75,0.6667,0.25,0.4286,0.8571
+without request,0.6,0.75,0.6667,0.25,0.4286,0.8571
+without payment,0.4,0.3333,0.3636,0.25,0.1,0.6206
+text alone,0.4,0.3333,0.3636,0.25,0.1,0.6206
+without Arabizi conversion,0.5385,0.5833,0.56,0.25,0.2727,0.7646
