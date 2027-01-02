@@ -18,6 +18,7 @@ class Case:
             raise SystemExit(f"Unknown case '{name}'. Known cases: {', '.join(known)}")
         spec = yaml.safe_load((self.folder / "case.yaml").read_text(encoding="utf-8"))
         self.name = spec["case"]
+        self.title = spec.get("title", self.name)  # shown on the web page
         self.threshold = spec["threshold"]
         self.votes_needed = spec["votes_needed"]
         self.tags = spec.get("clean") or {}

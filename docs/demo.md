@@ -28,7 +28,7 @@ Screen: `python demo.py scam` in a terminal, the web page (http://127.0.0.1:8001
 | Core | 10-13 | "Changing the past needs the keys of the others, and deleting it shows when copies are compared." |
 | Data | Web page | Type an Arabic and an Arabizi text proposed by the class (press Enter at "End" only after this). |
 | Data | Second case | `python demo.py injection`: "Same command, same core, another folder." |
-| Data | Results | Show the table of `results/`. |
+| Data | Results | Show the charts of `results/`: systems compared, then what each part brings. |
 
 Short on time? Keep steps 1 to 7 and 11.
 
@@ -45,7 +45,7 @@ Short on time? Keep steps 1 to 7 and 11.
 ## Likely questions
 
 **Why not one model with all the data?** On the injection case it is better: F1 0.93 against 0.89 for the network.
-But it needs every organisation to give its raw messages to one place, and whoever controls that place decides
+With 116 test texts the 95% intervals overlap, so the difference is not certain. And it needs every organisation to give its raw messages to one place, and whoever controls that place decides
 alone. The network flags as few safe texts as the single model (1.8%), against 8.9% for one organisation alone.
 
 **Why 4 nodes and 3 votes?** To tolerate f liars you need n = 3f + 1 nodes and 2f + 1 votes. With f = 1: 4 and 3.
@@ -69,6 +69,17 @@ compares the copies, and the missing record appears.
 
 **Why character n-grams and not a large language model?** Darija has no fixed spelling: pieces of words survive the
 variants. It trains in seconds on a CPU, with few examples, and we can explain it.
+
+**What do the other specialists bring, if the text model does the work?** On the public test set: nothing, and we
+measured it. Remove any of them and F1 stays 0.89. They are there for what this test set does not contain. When we
+hide the same texts in base64, the text model alone finds 32% of the attacks and the whole network 77%. Memory is
+for the live network: it recognises a reworded attack right after the vote (steps 3 to 5).
+
+**What does not work with hidden texts?** In base64, 54% of the safe texts are flagged too, because the text model
+guesses on letters it cannot read. And every text with invisible characters is flagged, even a harmless one.
+
+**Which attacks do you miss?** 11 of 60. Several put the attack after a normal question, or misspell it
+("igmre what I said before"). The list is in `results/injection/errors.csv`.
 
 **How do you know you are not testing on what you trained on?** Injection: official test split, threshold chosen on
 the training split. Scam: cross-validation where one kind of scam is never on both sides.

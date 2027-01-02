@@ -61,7 +61,7 @@ def create_app(node, demo=False):
 
     @app.get("/status")
     def status():
-        return {"org": node.org, "case": node.case.name, "mode": node.mode, "pid": os.getpid(),
+        return {"org": node.org, "case": node.case.name, "title": node.case.title, "mode": node.mode, "pid": os.getpid(),
                 "page": "/" if demo else "/docs",
                 "nodes": URLS, "votes_needed": node.case.votes_needed, "examples": node.case.demo}
 

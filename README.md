@@ -1,131 +1,91 @@
 # Sentinel Mesh
 
-Four organisations (post, bank, telecom, payment) vote on a suspicious text. Each one runs its own
-specialists, signs its vote, and keeps a copy of a log that shows any later change.
-One core, one folder per use case: **scam** (Darija scam messages in Arabic script, Arabizi and French)
-and **injection** (prompt injection against AI assistants).
+**Organisations that protect each other from harmful messages, without trusting each other blindly.**
 
-> The scam data is made of invented rows (`PLACEHOLDER-..`). Its results mean nothing until the real data is in.
+A scam reaches the clients of the post today and those of the bank tomorrow. With Sentinel Mesh, the post reports
+it once. Four organisations judge the message, each with its own specialists, and vote. Three votes confirm the
+attack, and from then on every organisation recognises it, even reworded.
 
-## Install
+![The web page: the payment organisation lies, and the attack is confirmed anyway](docs/page.png)
 
-Python 3.11 or newer, no GPU.
+*Payment lies and votes "safe". The three honest votes are enough to confirm the attack.*
+
+Final project for the NLP (TALN) course. Two use cases run on the same core:
+
+| Case | Detects | Languages | Data |
+|---|---|---|---|
+| `scam` | Scam messages | Darija in Arabic script, Arabizi, French | Placeholder rows, real data in preparation |
+| `injection` | Prompt injection against AI assistants | Mostly English and German | [deepset/prompt-injections](https://huggingface.co/datasets/deepset/prompt-injections) |
+
+## Try it
+
+Python 3.11 or newer. It runs on a laptop, without GPU, and without internet once installed.
 
 ```
-python -m venv .venv
-.venv\Scripts\activate          (Windows)      source .venv/bin/activate   (Linux, macOS)
 pip install -r requirements.txt
-python -m pytest
-```
-
-## Demo
-
-**Guided demo.** It runs every step below with the real commands and waits for Enter between them:
-
-```
-python demo.py scam            (or injection)
-python demo.py scam --auto     rehearsal: no pause, checks that every step gives the expected result
-```
-
-**Web page.** While nodes run with `--demo`, open http://127.0.0.1:8001/ : votes, reasons, liars, log and audit.
-
-Running order, checklist and likely questions: [docs/demo.md](docs/demo.md).
-
-**By hand.** Terminal 1 (use `injection` instead of `scam` for the other case, nothing else changes):
-
-```
 python mesh.py start scam --demo
 ```
 
-Terminal 2:
-
-| Show | Command |
-|---|---|
-| One node explains its verdict | `python mesh.py check post "Votre colis est bloqué. Payez 950 DA sur https://colis.top/z"` |
-| Four votes, attack confirmed | `python mesh.py send post "Votre colis est bloqué. Payez 950 DA sur https://colis.top/z"` |
-| A liar cannot block it | `python mesh.py mode payment no_to_all`, then `send` again |
-| A liar cannot invent an attack | `python mesh.py mode payment yes_to_all`, then `python mesh.py send post "On se voit demain au stade ?"` |
-| Back to normal | `python mesh.py mode payment honest` |
-| One stopped node | `python mesh.py stop telecom`, then `send` again |
-| It comes back and catches up | in terminal 3: `python mesh.py start scam telecom --demo` |
-| A falsified vote is refused | `python mesh.py forge bank` |
-| All copies are identical | `python mesh.py audit` |
-| Tampering is detected | edit or delete a line in `state/scam/bank/post.jsonl`, then `python mesh.py audit` |
-| Repair that copy | stop `bank`, delete `state/scam/bank/post.jsonl`, start `bank`: it copies the log from the others |
-| Start again from an empty log | `python mesh.py stop`, then `python mesh.py reset scam` |
-
-Without any server: `python mesh.py try scam "your text"`.
-
-## Results
-
-`python evaluate.py` rebuilds every table in `results/` (fixed seed). `python evaluate.py scam` does one case.
+Then open http://127.0.0.1:8001/. For the other case, replace `scam` with `injection`.
+`python demo.py scam` plays a guided tour of 13 steps in the terminal.
 
 ## How it works
 
-```
-text -> clean -> normalise -> specialists -> signed vote -> log -> memory
+```mermaid
+flowchart LR
+    M([Message]) --> C[Clean<br/>hide private details]
+    C --> N[Normalise<br/>letters, Arabizi]
+    subgraph Node [Inside each organisation]
+        N --> T[Text model] & R[Rules] & Me[Memory] & P[Specialist<br/>of the case]
+        T & R & Me & P --> A[Average]
+    end
+    A --> V{{Signed vote}}
+    V --> Q[3 votes out of 4]
+    Q --> L[(Log copied<br/>on every node)]
+    L -. confirmed attack .-> Me
 ```
 
-| File | What it does |
+- **Language.** Amounts, phone numbers, links and names become tags before a message leaves its organisation.
+  Spelling variants and Arabizi are brought to one form, so `ab3atli` and `ابعثلي` are the same word.
+- **Specialists.** Each one gives a score and a reason, or abstains. The other organisations see the
+  cleaned text and the verdict, not the original message.
+- **Votes.** With 4 = 3f + 1 organisations, one can lie or be down. Votes are signed with Ed25519.
+- **Log.** One hash chain per organisation, copied everywhere. An audit finds any edited, flipped or deleted record.
+
+## Results
+
+Prompt injection, official test set (60 attacks, 56 safe texts):
+
+![F1 and false alarms of the five systems](results/injection/systems.png)
+
+- **The network raises fewer false alarms than one organisation alone:** 1.8% of safe texts flagged, against 8.9%.
+- **One liar does not break it:** F1 goes from 0.89 to 0.84 on average when one organisation always votes "safe",
+  and to 0.82 with the worst choice of liar.
+- **One model trained on all the data scores higher** (0.93), but every organisation would have to give away its
+  messages. With 116 test texts the intervals overlap, so this difference is not certain.
+- **The text model does the work on this test set.** The other specialists change nothing here. They matter for
+  attacks hidden in base64, where the text model alone finds 32% and the whole network 77%.
+
+Everything is in [results/injection](results/injection/README.md): what each part brings, disguised attacks, errors.
+The [scam results](results/scam/README.md) come from placeholder rows and mean nothing yet.
+`python evaluate.py` rebuilds all of it with a fixed seed.
+
+## Find your way
+
+| Folder | Content |
 |---|---|
-| `core/text.py` | `clean` hides private details (`<AMOUNT>`, `<LINK>`, ...) before a text leaves its node. `normalise` unifies letters and converts Arabizi |
-| `core/agents.py` | The specialists every case can use: TextModel, Memory, Rules |
-| `core/case.py` | Reads a use-case folder. Gives each organisation a different quarter of the data |
-| `core/signing.py` | Ed25519 signatures and SHA-256 hashes |
-| `core/log.py` | Hash chains, vote checking, audit |
-| `core/node.py` | One organisation: judge, vote, commit, catch up, submit |
-| `core/server.py` | The same node behind FastAPI |
-| `core/page.html` | The web page, only with `--demo` |
-| `mesh.py`, `demo.py`, `evaluate.py` | Command line, guided demo, results tables |
+| [`core/`](core) | The engine. It does not know which cases exist |
+| [`cases/`](cases) | One folder per use case: settings, data, and a specialist if needed |
+| [`evaluation/`](evaluation) | Experiments, metrics, charts |
+| [`tests/`](tests) | Run with `python -m pytest`, also on every push, on Windows and Linux |
+| [`docs/guide.md`](docs/guide.md) | Commands, files, endpoints, how to add data or a use case |
+| [`docs/demo.md`](docs/demo.md) | Running order of the live demo and likely questions |
 
-**Inside a node.** The score is the average of the specialists that do not abstain. A `decisive` specialist
-(Memory) is enough alone.
+## Limits
 
-**Between nodes.** With n = 3f + 1 = 4 nodes, f = 1 can lie or stop. Three signed votes put a report in the
-log, three votes for "attack" confirm it. A node votes once per (organisation, number), so an organisation
-cannot get two different texts accepted under the same number.
+- Names are found from titles and a list of first names, so unusual ones stay visible.
+- A friend asking for money can look like a scam.
+- Two liars out of four are too many.
+- Everything runs on one computer, without HTTPS between the nodes.
 
-**Why the audit compares copies.** Hashes and signatures reveal an edited record. But a chain cut at its end is
-still a valid chain: only the other copies show that something is missing.
-
-## Endpoints
-
-`POST /check`, `POST /report`, `POST /commit`, `GET /log/{org}`, `POST /demo/mode` (only with `--demo`), plus two
-that are not in the brief: `POST /submit` (the node signs a report, collects the votes and commits: it needs the
-private key, so it has to be inside the node) and `GET /status`.
-With `--demo` there is also the web page (`/`) and `GET /demo/audit`, which its audit button uses.
-
-## Add data
-
-`data.csv` has the columns `id, text, label, script, family`.
-- `label`: `attack` or `safe`.
-- `script`: `arabic`, `arabizi`, `french`, `latin`...
-- `family`: the kind of message (`parcel`, `prize`...). Put variants and translations of one message in the
-  same family: the evaluation keeps a family entirely in training or entirely in test. Use at least 4 attack families.
-- Delete the `PLACEHOLDER` rows when the real ones arrive. The warning in the results then disappears.
-- Optional `test.csv`, same columns: used as the test set instead of cross-validation.
-
-Darija prompts for the injection case: add them to its `data.csv` or `test.csv` with your own ids (`darija-01`).
-`python -m cases.injection.get_data` downloads the public rows again and keeps yours.
-
-Missing Arabizi words go in `core/arabizi.csv`, missing first names in `core/names.txt`.
-
-## Add a use case
-
-1. Create `cases/<name>/case.yaml` and `data.csv` (copy `cases/scam`).
-2. If you need a new specialist, add `plugin.py` with a class that extends `Specialist`, and list it in `case.yaml`.
-   For the guided demo, add the three `demo:` texts (attack, variant, safe).
-3. `python -m pytest`, then `python mesh.py start <name>`. Do not change `core/`.
-
-## Known limits
-
-- Names are found from titles (Mme, السيد) and a short list. Others stay visible in the log.
-- Arabizi conversion only touches words that are clearly Arabizi. Short ones like `men` or `fi` stay as they are.
-- Everything runs on one computer: keys are in `state/keys`, and there is no HTTPS between nodes.
-- A lying organisation could send different sets of votes to different nodes for its own report. The audit shows
-  it (copies differ), but nothing prevents it.
-
-## Data credit
-
-`cases/injection`: [deepset/prompt-injections](https://huggingface.co/datasets/deepset/prompt-injections) by deepset
-(its page mentions both Apache-2.0 and CC BY 4.0), labels renamed to `attack` and `safe`.
+Dataset credit: deepset, whose page mentions both Apache-2.0 and CC BY 4.0. Labels were renamed to `attack` and `safe`.

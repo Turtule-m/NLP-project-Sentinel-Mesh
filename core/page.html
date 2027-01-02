@@ -4,194 +4,319 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sentinel Mesh</title>
 <style>
-  :root { --ink:#16202b; --soft:#5a6776; --line:#d5dbe1; --paper:#f4f6f8; --attack:#b3261e; --safe:#1b6e4b; --warn:#8a5300; }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:24px 32px; background:var(--paper); color:var(--ink); font:18px/1.45 system-ui, "Segoe UI", sans-serif; }
-  header { display:flex; align-items:baseline; gap:16px; margin-bottom:16px; }
-  h1 { font-size:28px; margin:0; } h2 { font-size:20px; margin:28px 0 8px; }
-  #case { color:var(--soft); }
-  textarea { width:100%; height:76px; padding:12px; font:inherit; border:1px solid var(--line); border-radius:6px; resize:vertical; }
-  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
-  .push { margin-left:auto; }
-  button, select { font:inherit; padding:7px 14px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); cursor:pointer; }
-  button.main { background:var(--ink); border-color:var(--ink); color:#fff; }
-  button:disabled { opacity:.5; cursor:default; }
-  :focus-visible { outline:3px solid #4b8fe0; outline-offset:2px; }
-  #result { margin:18px 0; padding:14px 18px; min-height:56px; background:#fff; border:1px solid var(--line); border-radius:6px; font-size:22px; }
-  #nodes { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
-  .node { background:#fff; border:1px solid var(--line); border-radius:6px; padding:14px 16px; }
-  .node.stopped { background:transparent; border-style:dashed; color:var(--soft); }
-  .node h3 { margin:0; font-size:20px; text-transform:capitalize; }
-  .top { display:flex; justify-content:space-between; align-items:center; }
-  .top select { font-size:15px; padding:3px 6px; }
-  .top select.liar { border-color:var(--warn); color:var(--warn); font-weight:600; }
-  .vote { font-size:24px; font-weight:700; margin:8px 0; min-height:35px; }
-  .attack { color:var(--attack); } .safe { color:var(--safe); } .none { color:var(--soft); font-weight:400; }
-  .note { color:var(--warn); font-size:15px; }
-  dl { margin:0; font-size:15px; display:grid; grid-template-columns:auto auto 1fr; gap:3px 10px; }
-  dt { font-weight:600; } dd { margin:0; overflow-wrap:anywhere; } dd.reason { color:var(--soft); }
-  table { width:100%; border-collapse:collapse; background:#fff; font-size:16px; }
-  th, td { text-align:start; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--soft); font-weight:600; } td.text { width:60%; overflow-wrap:anywhere; } code { font-size:14px; }
+  :root {
+    --ink:#14202e; --soft:#566374; --line:#d3dae2; --page:#eef2f6; --panel:#ffffff; --accent:#1c5bb8;
+    --attack:#b3261e; --attack-bg:#fbeae8; --safe:#17694a; --safe-bg:#e6f3ed; --warn:#835000; --warn-bg:#fdf1da;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--page); color:var(--ink); font:17px/1.45 "Segoe UI", system-ui, sans-serif; }
+  button, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; } button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid #6ea3ea; outline-offset:2px; }
+  [hidden] { display:none !important; }
+
+  header { display:flex; align-items:baseline; gap:14px; padding:16px 32px; background:var(--ink); color:#fff; }
+  header h1 { font-size:22px; font-weight:650; } header span { color:#b9c6d6; }
+  header #alive { margin-left:auto; }
+  main { display:grid; grid-template-columns:minmax(300px, 380px) 1fr; gap:24px 32px; padding:24px 32px; max-width:1500px; margin:auto; }
+  h2 { font-size:17px; font-weight:650; margin-bottom:10px; }
+
+  /* the message */
+  textarea { width:100%; height:132px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--panel); resize:vertical; }
+  .examples { display:flex; gap:8px; margin:8px 0 18px; }
+  .examples button { border:0; background:none; color:var(--accent); padding:2px 0; margin-right:8px; text-decoration:underline; text-underline-offset:3px; }
+  .reporter { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  .main, .second { width:100%; padding:11px; border-radius:8px; border:1px solid var(--accent); }
+  .main { background:var(--accent); color:#fff; font-weight:600; } .second { background:none; color:var(--accent); margin-top:8px; }
+  #shared { margin-top:20px; } #shared p { background:var(--panel); border-radius:8px; padding:12px 14px; overflow-wrap:anywhere; }
+  mark { background:var(--ink); color:#fff; border-radius:4px; padding:1px 6px; font-size:14px; unicode-bidi:isolate; }
+
+  /* the organisations */
+  #nodes { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; align-items:stretch; }
+  .node { background:var(--panel); border-radius:10px; padding:16px; display:flex; flex-direction:column; position:relative; }
+  .node::after { content:""; position:absolute; left:50%; top:100%; width:2px; height:20px; background:var(--line); }
+  .node.attack::after { background:var(--attack); } .node.safe::after { background:var(--safe); }
+  .node.stopped { background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--soft); }
+  .name { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:650; text-transform:capitalize; }
+  .name svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .vote { margin:14px 0 6px; padding:8px 12px; border-radius:7px; font-size:20px; font-weight:650; background:var(--page); color:var(--soft); }
+  .attack .vote { background:var(--attack-bg); color:var(--attack); } .safe .vote { background:var(--safe-bg); color:var(--safe); }
+  .why { color:var(--soft); font-size:15px; min-height:44px; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+  .lie { background:var(--warn-bg); color:var(--warn); border-radius:6px; padding:5px 9px; font-size:15px; margin-top:6px; }
+  details { font-size:14px; margin-top:8px; } summary { cursor:pointer; color:var(--accent); }
+  details div { padding:6px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; } details b { float:right; }
+  .node select { width:100%; margin-top:auto; font-size:15px; } .node .push { flex:1; min-height:10px; }
+
+  /* the result */
+  #result { margin-top:20px; background:var(--panel); border-radius:10px; padding:18px 22px; display:flex; align-items:center; gap:24px; min-height:92px; border-top:3px solid var(--line); }
+  #result.attack { border-color:var(--attack); } #result.safe { border-color:var(--safe); }
+  #verdict { font-size:30px; font-weight:700; line-height:1.15; } .attack #verdict { color:var(--attack); } .safe #verdict { color:var(--safe); }
+  #explain { color:var(--soft); }
+  #tally { margin-left:auto; display:flex; gap:6px; flex:none; }
+  #tally i { width:34px; height:34px; border-radius:7px; background:var(--page); display:grid; place-items:center; font-style:normal; font-weight:700; color:#fff; }
+  #tally i.attack { background:var(--attack); } #tally i.safe { background:var(--safe); }
+
+  /* the log */
+  section { min-width:0; }
+  .log-head { display:flex; align-items:center; gap:16px; margin:26px 0 10px; } .log-head h2 { margin:0; }
+  .log-head button { border:1px solid var(--accent); color:var(--accent); background:none; border-radius:7px; padding:6px 14px; }
+  #audit-result { font-weight:600; } #audit-result.safe { color:var(--safe); } #audit-result.attack { color:var(--attack); }
+  .chain { display:flex; align-items:stretch; overflow-x:auto; padding-bottom:10px; }
+  .chain > strong { width:84px; flex:none; align-self:center; text-transform:capitalize; }
+  .block { flex:none; width:250px; background:var(--panel); border-radius:8px; padding:10px 14px; margin-right:26px; position:relative; font-size:15px; }
+  .block:not(:last-child)::after { content:""; position:absolute; left:100%; top:50%; width:26px; height:2px; background:var(--soft); }
+  .block p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .block .attack { color:var(--attack); font-weight:600; } .block .safe { color:var(--safe); font-weight:600; }
+  .block code { color:var(--soft); font-size:13px; }
+  .empty { color:var(--soft); }
+  @media (max-width:1100px) { main { grid-template-columns:1fr; } #nodes { grid-template-columns:repeat(2, minmax(0, 1fr)); } .node::after { display:none; } }
+  @media (max-width:560px) { main, header { padding-inline:16px; } #nodes { grid-template-columns:1fr; } #result { flex-wrap:wrap; } #tally { margin-left:0; } }
+  @media (prefers-reduced-motion:no-preference) { .vote, #tally i, #result { transition:background-color .25s, color .25s, border-color .25s; } }
 </style>
 
-<header><h1>Sentinel Mesh</h1><span id="case"></span></header>
+<header><h1>Sentinel Mesh</h1><span id="title"></span><span id="alive"></span></header>
+<main>
+  <section>
+    <h2><label for="text">Suspicious message</label></h2>
+    <textarea id="text" dir="auto"></textarea>
+    <div class="examples" id="examples"></div>
+    <div class="reporter"><label for="reporter">Received by</label><select id="reporter"></select></div>
+    <button class="main" id="send">Report to the network</button>
+    <button class="second" id="check">Check without reporting</button>
+    <div id="shared" hidden><h2>What the other organisations see</h2><p id="cleaned" dir="auto"></p></div>
+  </section>
 
-<textarea id="text" dir="auto" aria-label="Suspicious text" placeholder="Paste a suspicious text"></textarea>
-<div class="row">
-  <span id="examples" class="row" style="margin:0"></span>
-  <label class="push">Reported by <select id="reporter"></select></label>
-  <button id="check">Check only</button>
-  <button id="send" class="main">Report to the network</button>
-</div>
+  <section>
+    <div id="nodes"></div>
+    <div id="result" role="status"><div><div id="verdict">Ready</div><div id="explain"></div></div><div id="tally" aria-hidden="true"></div></div>
 
-<div id="result" role="status"></div>
-<div id="nodes"></div>
-
-<div class="row"><h2 style="margin:18px 0 8px">Log</h2><button id="audit" class="push">Audit all copies</button></div>
-<div id="problems" role="status"></div>
-<table><thead><tr><th>Record</th><th>Text, without private details</th><th>Votes</th><th>Result</th><th>Hash</th></tr></thead><tbody id="log"></tbody></table>
+    <div class="log-head"><h2>Shared log</h2><button id="audit">Audit all copies</button><span id="audit-result" role="status"></span></div>
+    <div id="log"></div>
+  </section>
+</main>
 
 <script>
-// Texts can come from attackers: they are only ever inserted with textContent, never as HTML.
+// Messages can come from attackers: they are only inserted as text, never as HTML.
 const $ = id => document.getElementById(id);
-function el(tag, className, text) {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
-  return e;
+const wait = ms => new Promise(done => setTimeout(done, ms));
+function el(tag, className, ...content) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.append(...content);
+  return element;
 }
-let urls = {};            // org -> address
-const cards = {};         // org -> the parts of its card
-let votesNeeded = 0;      // from the case file
+
+const ICONS = {  // drawn by hand, so that the page needs no internet
+  post: "M3 6h18v12H3zM3 7l9 7 9-7",
+  bank: "M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18",
+  telecom: "M12 12v9M12 9.5v.1M8 13.5a5.5 5.5 0 1 1 8 0M5 16.5a9.5 9.5 0 1 1 14 0",
+  payment: "M3 6h18v12H3zM3 10h18M7 15h4",
+};
+const MODES = {honest: "Honest", yes_to_all: "Lies: attack", no_to_all: "Lies: safe"};
+const NAMES = {attack: "Attack", safe: "Safe"};
+
+let network;      // what /status says: case, addresses, votes needed, examples
+const cards = {}; // organisation -> the parts of its card
+const orgs = () => Object.keys(network.nodes);
+const capital = word => word[0].toUpperCase() + word.slice(1);
 
 async function call(org, path, body) {
-  const answer = await fetch(urls[org] + path, body && {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const options = body && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const answer = await fetch(network.nodes[org] + path, options);
   const content = await answer.json();
-  if (!answer.ok) throw new Error(content.refused || JSON.stringify(content.detail));
+  if (!answer.ok) throw new Error(content.refused || "the message is not valid");
   return content;
 }
 
+// ------------------------------------------------ organisations
+
 function makeCard(org) {
-  const card = el("div", "node"), top = el("div", "top"), mode = el("select");
-  for (const [value, label] of [["honest", "honest"], ["yes_to_all", "lies: always attack"], ["no_to_all", "lies: always safe"]])
-    mode.append(new Option(label, value));
-  mode.setAttribute("aria-label", "Behaviour of " + org);
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.append(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+  icon.firstChild.setAttribute("d", ICONS[org] || "M4 4h16v16H4z");
+
+  const mode = el("select", "");
+  for (const [value, label] of Object.entries(MODES)) mode.append(new Option(label, value));
+  mode.setAttribute("aria-label", `Behaviour of ${org}`);
   mode.onchange = () => call(org, "/demo/mode", {mode: mode.value}).then(refresh);
-  top.append(el("h3", "", org), mode);
-  const vote = el("div", "vote"), note = el("div", "note"), reasons = el("dl");
-  card.append(top, vote, note, reasons);
-  $("nodes").append(card);
-  $("reporter").append(new Option(org, org));
-  cards[org] = {card, mode, vote, note, reasons, alive: true};
+
+  const card = {vote: el("div", "vote", "Waiting"), why: el("div", "why"), lie: el("div", "lie"),
+                all: el("div", ""), details: el("details", "", el("summary", "", "All specialists")), mode, alive: true};
+  card.details.append(card.all);
+  card.lie.hidden = card.details.hidden = true;
+  card.box = el("article", "node", el("div", "name", icon, org), card.vote, card.why, card.lie, card.details, el("div", "push"), mode);
+  cards[org] = card;
+  $("nodes").append(card.box);
+  $("reporter").append(new Option(capital(org), org));
+  $("tally").append(el("i", ""));
+}
+
+function paint(org, verdict, text) {
+  const card = cards[org];
+  card.box.className = `node ${verdict} ${card.alive ? "" : "stopped"}`;
+  card.vote.textContent = text;
+}
+
+function showOpinion(org, judged) {
+  const card = cards[org], spoke = judged.opinions.filter(o => o.score !== null);
+  const strongest = spoke.sort((a, b) => b.score - a.score)[0];
+  card.found = judged.verdict;
+  card.why.textContent = strongest ? capital(strongest.reason) : "No specialist has an opinion";
+  card.all.replaceChildren(...judged.opinions.map(o =>
+    el("div", "", el("b", "", o.score === null ? "abstains" : o.score.toFixed(2)), capital(o.agent), el("br", ""), o.reason)));
+  card.details.hidden = false;
+  paint(org, judged.verdict, `Finds: ${NAMES[judged.verdict].toLowerCase()}`);
 }
 
 async function refresh() {
-  await Promise.all(Object.keys(urls).map(async org => {
-    const c = cards[org];
+  await Promise.all(orgs().map(async org => {
+    const card = cards[org], before = card.alive;
     try {
       const status = await call(org, "/status");
-      if (!c.alive) c.note.textContent = "";
-      c.alive = true;
-      if (document.activeElement !== c.mode) c.mode.value = status.mode;
-      c.mode.className = status.mode === "honest" ? "" : "liar";
-    } catch { c.alive = false; c.note.textContent = "stopped"; }
-    c.card.classList.toggle("stopped", !c.alive);
-    c.mode.hidden = !c.alive;
+      card.alive = true;
+      if (document.activeElement !== card.mode) card.mode.value = status.mode;
+    } catch { card.alive = false; }
+    card.mode.hidden = !card.alive;
+    if (before && !card.alive) { reset(org); paint(org, "", "Stopped"); }
+    if (!before && card.alive) paint(org, "", "Back, log copied");
   }));
+  const alive = orgs().filter(org => cards[org].alive).length;
+  $("alive").textContent = `${alive} of ${orgs().length} organisations online`;
   await showLog();
 }
 
-async function showLog() {
-  const source = Object.keys(urls).find(org => cards[org].alive);
-  if (!source) return;
-  const chains = await Promise.all(Object.keys(urls).map(org => call(source, "/log/" + org).catch(() => [])));
-  $("log").replaceChildren(...chains.flat().filter(r => r.report && r.votes).map(r => {
-    const row = el("tr"), text = el("td", "text", r.report.text), hash = el("td");
-    text.dir = "auto";
-    hash.append(el("code", "", String(r.hash).slice(0, 12)));
-    const attack = r.votes.filter(v => v.verdict === "attack").length;
-    row.append(el("td", "", `${r.report.org} ${r.report.seq}`), text, el("td", "", `${attack} attack, ${r.votes.length - attack} safe`),
-               el("td", r.confirmed ? "attack" : "safe", r.confirmed ? "Attack confirmed" : "Not confirmed"), hash);
-    return row;
+// ------------------------------------------------ one message
+
+function reset(org) {
+  const card = cards[org];
+  card.why.textContent = ""; card.found = null;
+  card.lie.hidden = card.details.hidden = true;
+}
+
+function showResult(kind, title, explanation) {
+  $("result").className = kind;
+  $("verdict").textContent = title;
+  $("explain").textContent = explanation;
+}
+
+function showCleaned(text) {
+  const parts = text.split(/(<[A-Z]+>)/).map(part => /^<[A-Z]+>$/.test(part) ? el("mark", "", part.slice(1, -1).toLowerCase()) : part);
+  $("cleaned").replaceChildren(...parts);
+  $("shared").hidden = false;
+}
+
+// The organisation that received the message judges the original. The others only get the cleaned text.
+async function judge(text) {
+  const receiver = $("reporter").value;
+  for (const square of $("tally").children) { square.className = ""; square.textContent = ""; }
+  for (const org of orgs()) { reset(org); paint(org, "", cards[org].alive ? "Reading" : "Stopped"); }
+  const first = await call(receiver, "/check", {text});
+  showOpinion(receiver, first);
+  showCleaned(first.text);
+  await Promise.all(orgs().filter(org => org !== receiver).map(async org => {
+    try { showOpinion(org, await call(org, "/check", {text: first.text})); }
+    catch { paint(org, "", "No answer"); }
   }));
 }
 
-function showVerdict(org, prefix, verdict) {
-  cards[org].vote.className = "vote " + verdict;
-  cards[org].vote.textContent = prefix + verdict;
-}
-
-async function checkAll(text) {
-  await Promise.all(Object.keys(urls).map(async org => {
-    const c = cards[org];
-    c.vote.className = "vote none"; c.vote.textContent = "no answer"; c.reasons.replaceChildren();
-    if (c.alive) c.note.textContent = "";
-    try {
-      const judged = await call(org, "/check", {text});
-      c.verdict = judged.verdict;
-      showVerdict(org, "finds: ", judged.verdict);
-      for (const o of judged.opinions)
-        c.reasons.append(el("dt", "", o.agent), el("dd", "", o.score === null ? "abstains" : o.score.toFixed(2)), el("dd", "reason", o.reason));
-    } catch { c.verdict = null; }
-  }));
+async function showVotes(record) {
+  const votes = Object.fromEntries(record.votes.map(vote => [vote.voter, vote.verdict]));
+  for (const org of orgs()) if (!votes[org]) paint(org, "", "No answer");
+  // One by one, attacks first, so that the class can count.
+  const order = Object.keys(votes).sort((a, b) => votes[a].localeCompare(votes[b]));
+  for (const [i, org] of order.entries()) {
+    const verdict = votes[org], square = $("tally").children[i];
+    await wait(220);
+    paint(org, verdict, `Votes: ${NAMES[verdict].toLowerCase()}`);
+    if (cards[org].found && cards[org].found !== verdict) {
+      cards[org].lie.textContent = `It lies: its own specialists found ${cards[org].found === "attack" ? "an attack" : "a safe text"}`;
+      cards[org].lie.hidden = false;
+    }
+    square.className = verdict;
+    square.textContent = verdict === "attack" ? "!" : "✓";
+  }
+  const attack = Object.values(votes).filter(verdict => verdict === "attack").length;
+  const counted = `${attack} of ${order.length} votes say attack, ${network.votes_needed} are needed.`;
+  if (record.confirmed) showResult("attack", "Attack confirmed", `${counted} The organisations online now remember this message.`);
+  else showResult("safe", "Not confirmed", counted);
 }
 
 async function run(report) {
   const text = $("text").value.trim();
-  if (!text) { $("result").textContent = "Write or choose a text first."; return; }
+  if (!text) { showResult("", "No message", "Write a message, or choose an example."); return; }
   $("send").disabled = $("check").disabled = true;
-  $("result").textContent = "Asking the four organisations...";
+  showResult("", "Judging", "Each organisation asks its own specialists.");
   try {
-    await checkAll(text);  // before the report: a confirmed attack changes the memory of the nodes
-    if (!report) {
-      const attack = Object.values(cards).filter(c => c.verdict === "attack").length;
-      $("result").textContent = `${attack} of 4 find an attack. Nothing was sent or logged.`;
-      return;
+    await judge(text);  // before the report, because a confirmed attack changes what they remember
+    if (report) await showVotes(await call($("reporter").value, "/submit", {text}));
+    else {
+      const found = Object.values(cards).filter(card => card.found === "attack").length;
+      showResult("", `${found} of ${orgs().length} find an attack`, "Nobody voted and nothing was written in the log.");
     }
-    const record = await call($("reporter").value, "/submit", {text});
-    for (const vote of record.votes) {
-      showVerdict(vote.voter, "votes: ", vote.verdict);
-      const c = cards[vote.voter];
-      if (c.verdict && c.verdict !== vote.verdict) c.note.textContent = `its specialists found: ${c.verdict}`;
-    }
-    const attack = record.votes.filter(v => v.verdict === "attack").length;
-    const strong = el("strong", record.confirmed ? "attack" : "safe", record.confirmed ? "Attack confirmed" : "Not confirmed");
-    $("result").replaceChildren(strong, ` with ${attack} attack vote${attack === 1 ? "" : "s"} out of ${record.votes.length}. ${votesNeeded} are needed.`);
   } catch (error) {
-    $("result").textContent = error instanceof TypeError ? "The reporting organisation does not answer." : "Refused: " + error.message;
+    if (error instanceof TypeError) showResult("", "No answer", `${capital($("reporter").value)} is stopped. Choose another organisation.`);
+    else showResult("", "No decision", `${capital(error.message)}. The report waits until enough organisations are online.`);
   } finally {
     $("send").disabled = $("check").disabled = false;
     await refresh();
   }
 }
 
-$("send").onclick = () => run(true);
-$("check").onclick = () => run(false);
-$("audit").onclick = async () => {
-  const source = Object.keys(urls).find(org => cards[org].alive);
+// ------------------------------------------------ the log
+
+async function showLog() {
+  const source = orgs().find(org => cards[org].alive);
   if (!source) return;
-  const result = await call(source, "/demo/audit");
-  const stopped = Object.keys(urls).filter(org => !result.audited.includes(org));
-  const lines = result.problems.length ? result.problems.map(p => el("div", "attack", "Problem: " + p))
-    : [el("div", "safe", `${result.audited.length} copies checked: identical, all hashes and signatures valid.`)];
-  if (stopped.length) lines.push(el("div", "note", "Not audited, stopped: " + stopped.join(", ")));
-  $("problems").replaceChildren(...lines);
+  const chains = await Promise.all(orgs().map(org => call(source, `/log/${org}`).catch(() => [])));
+  const lines = [];
+  orgs().forEach((org, i) => {
+    const records = chains[i].filter(record => record.report && record.votes);
+    if (!records.length) return;
+    const line = el("div", "chain", el("strong", "", org));
+    for (const {report, confirmed, hash} of records) {
+      const text = el("p", "", report.text);
+      text.dir = "auto"; text.title = report.text;
+      line.append(el("div", "block", text, el("div", confirmed ? "attack" : "safe", confirmed ? "Attack confirmed" : "Not confirmed"),
+                     el("code", "", `#${report.seq}  ${String(hash).slice(0, 14)}`)));
+    }
+    lines.push(line);
+  });
+  const signature = JSON.stringify(chains);
+  if (signature === showLog.last) return;  // nothing new: keep the scroll position
+  showLog.last = signature;
+  $("log").replaceChildren(...(lines.length ? lines : [el("p", "empty", "Empty. Report a message to add the first record.")]));
+  for (const line of lines) line.scrollLeft = line.scrollWidth;
+}
+
+$("audit").onclick = async () => {
+  const source = orgs().find(org => cards[org].alive), output = $("audit-result");
+  if (!source) return;
+  const {audited, problems} = await call(source, "/demo/audit");
+  const stopped = orgs().filter(org => !audited.includes(org));
+  output.className = problems.length ? "attack" : "safe";
+  output.replaceChildren(...(problems.length
+    ? problems.map(p => el("div", "", `Copy held by ${p.node}, log of ${p.log}: ${p.problem}`))
+    : [`${audited.length} copies are identical, every signature is valid.`]));
+  if (stopped.length) output.append(` Not audited, stopped: ${stopped.join(", ")}.`);
 };
 
+// ------------------------------------------------ start
+
+$("send").onclick = () => run(true);
+$("check").onclick = () => run(false);
+
 (async () => {
-  const status = await (await fetch("/status")).json();
-  urls = status.nodes;
-  votesNeeded = status.votes_needed;
-  $("result").textContent = `Each organisation judges the text. ${votesNeeded} votes for "attack" confirm it.`;
-  $("case").textContent = "case: " + status.case;
-  Object.keys(urls).forEach(makeCard);
-  for (const [name, text] of Object.entries(status.examples)) {
-    const button = el("button", "", "Example: " + name);
+  network = await (await fetch("/status")).json();
+  $("title").textContent = network.title;
+  orgs().forEach(makeCard);
+  for (const [name, text] of Object.entries(network.examples)) {
+    const button = el("button", "", {attack: "Attack", variant: "Same attack, reworded", safe: "Safe"}[name] || name);
     button.onclick = () => { $("text").value = text; };
     $("examples").append(button);
   }
+  showResult("", "Ready", `Each organisation judges the message. ${network.votes_needed} votes for "attack" confirm it.`);
   await refresh();
   setInterval(refresh, 2000);
 })();
