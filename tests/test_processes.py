@@ -3,6 +3,7 @@ import os
 import random
 import re
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -141,3 +142,14 @@ def test_a_frozen_node_does_not_block_the_others(mesh):
         mesh.start("scam", "post", "bank", "payment")
         out = mesh.run("send", "post", SCAM)[1]
         assert "ATTACK CONFIRMED (3 attack votes)" in out and re.search(r"telecom +no answer", out)
+
+
+def test_a_node_survives_dropped_connections(mesh):
+    """On Windows, a connection dropped too early could make a node deaf for ever."""
+    mesh.start("scam", "post")
+    address = ("127.0.0.1", int(mesh.env["MESH_PORT"]))
+    for _ in range(300):
+        client = socket.create_connection(address, timeout=5)
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh" if os.name == "nt" else "ii", 1, 0))
+        client.close()  # with this option, the connection is cut instead of closed politely
+    assert "=> attack" in mesh.run("check", "post", SCAM)[1]
